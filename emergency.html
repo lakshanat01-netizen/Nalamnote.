@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Emergency profile</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#fff;color:#111}
+header{background:#a32020;color:#fff;padding:16px}main{max-width:600px;margin:auto;padding:16px}
+dt{font-size:14px;color:#555;margin-top:14px}dd{margin:2px 0;font-size:22px;font-weight:700;white-space:pre-line;overflow-wrap:anywhere}
+a.call{display:block;text-align:center;background:#a32020;color:#fff;padding:14px;border-radius:10px;margin-top:14px;text-decoration:none;font-size:19px}
+</style>
+</head>
+<body>
+<header><b>Emergency profile / அவசரத் தகவல்</b></header>
+<main>
+<a class="call" href="tel:112">Call 112 / 112 ஐ அழையுங்கள்</a>
+<p id="msg">Loading...</p>
+<dl id="info"></dl>
+<div id="contact"></div>
+<p><small>Entered by the card owner and not medically verified. / அட்டையின் உரிமையாளர் பதிவு செய்தது; மருத்துவரால் சரிபார்க்கப்படவில்லை.</small></p>
+</main>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const LABELS={name:'Name / பெயர்',blood:'Blood group / இரத்த வகை',allergies:'Allergies / ஒவ்வாமைகள்',conditions:'Medical conditions / உடல்நலப் பிரச்சினைகள்',medicines:'Current medicines / தற்போதைய மருந்துகள்',contact:'Emergency contact / அவசரத் தொடர்பாளர்',phone:'Contact number / தொடர்பு எண்'};
+async function load(){
+ const id=location.hash.slice(1),say=t=>$('msg').textContent=t;
+ $('info').textContent='';$('contact').textContent='';
+ if(!/^[0-9a-f]{32}$/.test(id))return say('This link is not valid.');
+ try{
+  const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/smartid_get',{method:'POST',cache:'no-store',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify({p_id:id})});
+  if(!r.ok)throw Error();
+  const d=await r.json();
+  if(!d)return say('Profile not found or deactivated.');
+  say('');
+  for(const k in LABELS)if(d[k]){const t=document.createElement('dt'),v=document.createElement('dd');t.textContent=LABELS[k];v.textContent=d[k];$('info').append(t,v)}
+  const phone=String(d.phone||'').replace(/[^+\d]/g,'');
+  if(phone){const a=document.createElement('a');a.className='call';a.href='tel:'+phone;a.textContent='Call emergency contact / தொடர்பாளரை அழை';$('contact').append(a)}
+ }catch(e){say('Could not load the profile. Check the internet connection and reload.')}
+}
+addEventListener('hashchange',load);load();
+</script>
+</body>
+</html>
